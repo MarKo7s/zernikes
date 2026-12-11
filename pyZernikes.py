@@ -13,6 +13,8 @@ from pathlib import Path
 import numexpr as ne
 import numpy as np
 
+_PATH_UNSET = object()
+
 #Double import so it can be used as module and in the notebook
 try:
     from .coef_sync import CoefSync
@@ -21,6 +23,7 @@ try:
         dict_to_zernike_coefficients,
         load_coefficients_json,
         save_coefficients_json,
+        set_last_loaded_config,
         zernike_coefficients_to_dict,
         zernike_coeffs_default_path,
     )
@@ -43,6 +46,7 @@ except ImportError:
         dict_to_zernike_coefficients,
         load_coefficients_json,
         save_coefficients_json,
+        set_last_loaded_config,
         zernike_coefficients_to_dict,
         zernike_coeffs_default_path,
     )
@@ -81,7 +85,7 @@ class Zernikes:
         mask_size_y_in_pixels=1024,
         aperture_diameter_in_m=7.5e-3,
         SLM_pixel_size_in_um=9.2e-6,
-        coefs_path=zernike_coeffs_default_path(),
+        coefs_path=_PATH_UNSET,
     ):
         """Create Zernike basis, load coefficients, and compute initial phase masks.
 
@@ -91,7 +95,8 @@ class Zernikes:
             mask_size_y_in_pixels: Mask height in pixels.
             aperture_diameter_in_m: Aperture diameter in metres.
             SLM_pixel_size_in_um: Pixel size in metres (9.2 µm stored as 9.2e-6).
-            coefs_path: JSON file to load. Defaults to config/zernike_coeffs.json.
+            coefs_path: JSON file to load. Omitted loads the last-loaded file from
+                ProgramData appSettings (falling back to config/zernike_coeffs.json).
                 Pass None for a clean start. A missing or invalid path warns and
                 falls back to the default file, then to zeros.
         """
@@ -309,11 +314,14 @@ class Zernikes:
         )
 
     def _resolve_coefs_path(self, coefs_path):
-        """Load coefs_path, then the default file, then start from zeros."""
+        """Load coefs_path, then the last-loaded/default file, then start from zeros."""
         if coefs_path is None:
             self.clean()
             self.coefs_path = None
             return
+
+        if coefs_path is _PATH_UNSET:
+            coefs_path = zernike_coeffs_default_path()
 
         path = Path(coefs_path)
         default = zernike_coeffs_default_path()
@@ -366,17 +374,27 @@ class Zernikes:
             max_zernike_radial_number=self.max_zernike_radial_number,
         )
         self._apply_coefficients(coefficients)
-        self.coefs_path = str(Path(path).resolve())
+        resolved = Path(path).resolve()
+        self.coefs_path = str(resolved)
+        set_last_loaded_config(resolved)
         saved_at = data.get("preamble", {}).get("saved_at")
         when = datetime.fromisoformat(saved_at) if saved_at else None
         self._snapshot_json_mirror(when)
 
-    def save_coefs(self, path):
-        """Save current coefficients to JSON."""
+    def save_coefs(self, path=None):
+        """Save current coefficients to JSON.
+
+        Omitted path writes the currently loaded file, or the last-loaded
+        ProgramData path when nothing is open yet.
+        """
+        if path is None:
+            path = self.coefs_path or zernike_coeffs_default_path()
         when = datetime.now().astimezone().replace(microsecond=0)
         data = zernike_coefficients_to_dict(self, when.isoformat(timespec="seconds"))
         save_coefficients_json(path, data)
-        self.coefs_path = str(Path(path).resolve())
+        resolved = Path(path).resolve()
+        self.coefs_path = str(resolved)
+        set_last_loaded_config(resolved)
         self._snapshot_json_mirror(when)
 
     def write_backup_of_zernike_coefs(self):

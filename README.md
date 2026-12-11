@@ -103,7 +103,7 @@ File load in the widget also refreshes the backup after each load.
 **Normal init** (load or clean → backup → synthesize):
 
 ```python
-z = Zernikes(...)                         # loads config/zernike_coeffs.json if present
+z = Zernikes(...)                         # loads last-loaded ProgramData coeffs if present
 z = Zernikes(..., coefs_path="old.json")  # that file; falls back to the default, then zeros
 z = Zernikes(..., coefs_path=None)        # clean start, ignores the default file
 # __init__ already calls write_backup_of_zernike_coefs()
@@ -124,13 +124,16 @@ z.calculate_znk_phase_mask(restore_coefs=True)
 
 Save / load uses compact JSON (piston, tilts, and higher-order `w` for n ≥ 2).
 Every file starts with a preamble (`schema`, `version`, `saved_at`). The schema name
-is what identifies the file; the filename is only where it lives. The default file
-is `config/zernike_coeffs.json` inside the package. Mask centers are not stored.
+is what identifies the file; the filename is only where it lives. Coefficient files live
+under `%PROGRAMDATA%\LAB\algorithms\zernikes\config\` (from package
+`config/appSettings.json`). Load / save remember `last_loaded_config` there so the next
+start reopens the same working file. Mask centers are not stored.
 If the file's `max_zernike_radial_number` differs from the instance, the instance wins;
 extra file modes are ignored and missing modes default to zero (with warnings).
 
 ```python
-z.save_coefs("coefs.json")    # updates z.coefs_path; does not replace the default file
+z.save_coefs()                # writes the open / last-loaded file
+z.save_coefs("coefs.json")    # updates z.coefs_path and last_loaded_config
 z.load_coefs("coefs.json")
 z.calculate_znk_phase_mask()
 z.coeffs_status_sync()        # {"json": {timestamp, sync}, "backup": {timestamp, sync}}

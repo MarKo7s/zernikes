@@ -22,10 +22,18 @@ except ImportError:
 COEFFICIENTS_SCHEMA = "zernikes.coefficients"
 COEFFICIENTS_VERSION = 1
 
-
-def zernike_coeffs_default_path():
-    """Last-saved coefficient file inside the package config folder."""
-    return Path(__file__).resolve().parent / "config" / "zernike_coeffs.json"
+try:
+    from .config import (
+        library_dir,
+        set_last_loaded_config,
+        zernike_coeffs_default_path,
+    )
+except ImportError:
+    from config import (  # type: ignore
+        library_dir,
+        set_last_loaded_config,
+        zernike_coeffs_default_path,
+    )
 
 
 def _preamble(saved_at):

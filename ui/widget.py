@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..config import library_dir, zernike_coeffs_default_path
 from .coefficient_table import CoefficientTablesPanel
 
 _DEFAULT_WIDTH = 960
@@ -160,12 +161,19 @@ class ZernikesWidget(QWidget):
         self._coef_tables.refresh_phase_viewport()
         self.phaseMaskChanged.emit()
 
+    def _coefs_dialog_start(self) -> str:
+        if self._z.coefs_path:
+            return self._z.coefs_path
+        default = zernike_coeffs_default_path()
+        if default.is_file():
+            return str(default)
+        return str(library_dir())
+
     def _browse_load(self):
-        start = self._z.coefs_path or ""
         path, _ = QFileDialog.getOpenFileName(
             self,
             "Load Zernike coefficients",
-            start,
+            self._coefs_dialog_start(),
             "JSON files (*.json);;All files (*)",
         )
         if not path:
@@ -187,11 +195,10 @@ class ZernikesWidget(QWidget):
         self._save_as()
 
     def _save_as(self):
-        start = self._z.coefs_path or ""
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Save Zernike coefficients",
-            start,
+            self._coefs_dialog_start(),
             "JSON files (*.json);;All files (*)",
         )
         if not path:

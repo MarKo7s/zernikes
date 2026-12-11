@@ -32,6 +32,7 @@ htmlcov/
 
 # Live coefficient files and manual snapshots
 config/*.json
+!config/appSettings.json
 
 # OS
 .DS_Store

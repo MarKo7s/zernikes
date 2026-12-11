@@ -4,6 +4,14 @@ All notable changes to zernikes are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2026-11-19
+
+### Changed
+
+- Coefficient JSON lives under `%PROGRAMDATA%\LAB\algorithms\zernikes\config\`, driven by package `config/appSettings.json`.
+- A bare `Zernikes()` loads `last_loaded_config` from the ProgramData settings copy. Load / save update that pointer; Save still writes the open file.
+- `save_coefs()` with no path writes the currently loaded file (or the last-loaded default).
+
 ## [1.2.0] - 2026-10-29
 
 ### Fixed
